@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [role, setRole] = useState("candidate");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -60,8 +61,8 @@ export default function LoginPage() {
     try {
       const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
       const payload = mode === "login" 
-        ? { username, password } 
-        : { username, email, password };
+        ? { username, password, role } 
+        : { username, email, password, role };
 
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "POST",
@@ -81,7 +82,7 @@ export default function LoginPage() {
         setPassword("");
         setConfirmPassword("");
         setError(null);
-        alert("Registration successful! You can now log in.");
+        alert(`Registration successful as ${role}! You can now log in.`);
       } else {
         // Save candidate session info locally
         localStorage.setItem("hiremind_user", JSON.stringify(resData.user));
@@ -143,6 +144,20 @@ export default function LoginPage() {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             
+            {/* Role */}
+            <div>
+              <label className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block mb-1.5">Account Role</label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="w-full bg-zinc-950/80 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-primary-500 transition-colors cursor-pointer"
+              >
+                <option value="candidate">Student / Candidate</option>
+                <option value="mentor">Industry Mentor</option>
+                <option value="recruiter">Employer / Recruiter</option>
+              </select>
+            </div>
+
             {/* Username */}
             <div>
               <label className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block mb-1.5">Username</label>

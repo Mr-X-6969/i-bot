@@ -182,6 +182,8 @@ export default function InterviewPage() {
     
     if (!FaceMeshClass || !CameraClass) return;
 
+    let active = true;
+
     const videoElement = videoRef.current;
     const canvasElement = canvasRef.current;
     if (!videoElement || !canvasElement) return;
@@ -193,6 +195,7 @@ export default function InterviewPage() {
     let movementHistory: number[] = [];
 
     const onResults = (results: any) => {
+      if (!active) return;
       canvasElement.width = videoElement.videoWidth || 320;
       canvasElement.height = videoElement.videoHeight || 240;
 
@@ -295,8 +298,11 @@ export default function InterviewPage() {
 
     const camera = new CameraClass(videoElement, {
       onFrame: async () => {
-        if (videoElement) {
+        if (!active || !videoElement) return;
+        try {
           await faceMesh.send({ image: videoElement });
+        } catch (e) {
+          console.warn("FaceMesh send frame error (likely during unmount):", e);
         }
       },
       width: 320,
@@ -307,11 +313,22 @@ export default function InterviewPage() {
     cameraRef.current = camera;
 
     return () => {
+      active = false;
       if (cameraRef.current) {
-        cameraRef.current.stop();
+        try {
+          cameraRef.current.stop();
+        } catch (e) {
+          console.error("Error stopping camera:", e);
+        }
+        cameraRef.current = null;
       }
       if (faceMeshRef.current) {
-        faceMeshRef.current.close();
+        try {
+          faceMeshRef.current.close();
+        } catch (e) {
+          console.error("Error closing faceMesh:", e);
+        }
+        faceMeshRef.current = null;
       }
       setGazeStatus("Focused");
       setStressStatus("Calm");

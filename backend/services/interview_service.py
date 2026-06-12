@@ -3,8 +3,31 @@ import re
 from google import genai
 from dotenv import load_dotenv
 import json
+import openai
 
 load_dotenv()
+
+def call_grok_fallback(prompt: str, json_format: bool = True) -> str:
+    grok_api_key = os.getenv("GROK_API_KEY")
+    if not grok_api_key:
+        raise Exception("GROK_API_KEY not found")
+        
+    grok_client = openai.OpenAI(
+        api_key=grok_api_key,
+        base_url="https://api.xai.com/v1"
+    )
+    
+    messages = []
+    if json_format:
+        messages.append({"role": "system", "content": "You are a helpful assistant. Return ONLY valid JSON."})
+    messages.append({"role": "user", "content": prompt})
+        
+    response = grok_client.chat.completions.create(
+        model="grok-beta",
+        messages=messages,
+        response_format={"type": "json_object"} if json_format else None
+    )
+    return response.choices[0].message.content
 
 def analyze_fillers(text: str) -> dict:
     fillers = ['um', 'uh', 'like', 'basically', 'actually', 'literally', 'you know']
@@ -139,25 +162,35 @@ def generate_interview_response(context: dict, chat_history: list, latest_user_r
         
         return result
     except Exception as e:
-        print(f"Error generating interview response: {e}")
-        return {
-            "evaluation": f"Error connecting to AI: {str(e)}",
-            "ai_response": "I'm having trouble connecting to my brain right now because of a quota issue. Could you try again in a minute?",
-            "adaptive_metrics": {
-                "score": 3,
-                "difficulty": current_difficulty,
-                "rationale": f"API error fallback: {str(e)}"
-            },
-            "lie_detector": {
-                "flagged": False,
-                "reason": ""
-            },
-            "confidence_analysis": {
-                "filler_words": filler_metrics["filler_words"],
-                "filler_count": filler_metrics["filler_count"],
-                "communication_rating": "Needs Improvement"
+        print(f"Error generating interview response with Gemini: {e}. Attempting Grok fallback.")
+        try:
+            grok_response_text = call_grok_fallback(system_prompt)
+            result = json.loads(grok_response_text)
+            if "confidence_analysis" not in result:
+                result["confidence_analysis"] = {}
+            result["confidence_analysis"]["filler_words"] = filler_metrics["filler_words"]
+            result["confidence_analysis"]["filler_count"] = filler_metrics["filler_count"]
+            return result
+        except Exception as grok_e:
+            print(f"Error generating interview response with Grok: {grok_e}")
+            return {
+                "evaluation": f"Error connecting to AI. Gemini: {str(e)}, Grok: {str(grok_e)}",
+                "ai_response": "I'm having trouble connecting to my brain right now because of a quota issue. Could you try again in a minute?",
+                "adaptive_metrics": {
+                    "score": 3,
+                    "difficulty": current_difficulty,
+                    "rationale": f"API error fallback: {str(e)}"
+                },
+                "lie_detector": {
+                    "flagged": False,
+                    "reason": ""
+                },
+                "confidence_analysis": {
+                    "filler_words": filler_metrics["filler_words"],
+                    "filler_count": filler_metrics["filler_count"],
+                    "communication_rating": "Needs Improvement"
+                }
             }
-        }
 
 def evaluate_interview(context: dict, chat_history: list) -> dict:
     """
@@ -392,5 +425,10 @@ def evaluate_interview(context: dict, chat_history: list) -> dict:
         return json.loads(text_response)
         
     except Exception as e:
-        print(f"Error executing Gemini evaluation: {e}")
-        return mock_data
+        print(f"Error executing Gemini evaluation: {e}. Attempting Grok fallback.")
+        try:
+            grok_response_text = call_grok_fallback(system_prompt)
+            return json.loads(grok_response_text)
+        except Exception as grok_e:
+            print(f"Error executing Grok evaluation: {grok_e}")
+            return mock_data

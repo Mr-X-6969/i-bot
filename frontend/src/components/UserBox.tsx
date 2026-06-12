@@ -30,7 +30,16 @@ export default function UserBox({ forceShow = false }: { forceShow?: boolean }) 
   };
 
   if (!user) return null;
-  if (!forceShow && (pathname === "/" || pathname === "/interview" || pathname === "/results")) return null;
+  
+  const isExcluded = 
+    pathname === "/" || 
+    pathname === "/interview" || 
+    pathname === "/results" || 
+    pathname.startsWith("/learning") || 
+    pathname === "/profile" ||
+    pathname.startsWith("/admin");
+
+  if (!forceShow && isExcluded) return null;
 
   return (
     <div className="fixed top-6 right-6 z-50 flex items-center gap-3">

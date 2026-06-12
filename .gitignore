@@ -1,0 +1,22 @@
+# Python Virtual Environment
+backend/.venv/
+backend/__pycache__/
+backend/services/__pycache__/
+backend/**/*.pyc
+
+# Database and Generated Files
+backend/hiremind.db
+backend/static/
+backend/test_certificate.pdf
+backend/test_premium_cert.pdf
+backend/scratch/
+
+# Environments & Secrets
+backend/.env
+
+# Frontend Dependencies and Build Outputs
+frontend/node_modules/
+frontend/.next/
+frontend/dev.log
+frontend/dev_start.log
+frontend/tsconfig.tsbuildinfo

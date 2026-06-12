@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, MouseEvent } from "react";
 import { motion, AnimatePresence, useScroll, useTransform, useMotionTemplate, useMotionValue, useSpring } from "framer-motion";
-import { Mic, LineChart, FileText, ArrowRight, LogOut, Shield, User, PlayCircle, CheckCircle2, ChevronDown, Sparkles, Activity } from "lucide-react";
+import { Mic, LineChart, FileText, ArrowRight, LogOut, Shield, User, PlayCircle, CheckCircle2, ChevronDown, Sparkles, Activity, BookOpen } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -105,6 +105,7 @@ const WordReveal = ({ text, className }: { text: string; className?: string }) =
 export default function Home() {
   const [candidateUser, setCandidateUser] = useState<any>(null);
   const [adminUser, setAdminUser] = useState<any>(null);
+  const [mounted, setMounted] = useState(false);
   
   const { scrollY, scrollYProgress } = useScroll();
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "50%"]);
@@ -120,6 +121,7 @@ export default function Home() {
     if (candidateSession) setCandidateUser(JSON.parse(candidateSession));
     const adminSession = localStorage.getItem("hiremind_admin");
     if (adminSession) setAdminUser(JSON.parse(adminSession));
+    setMounted(true);
   }, []);
 
   const handleLogout = () => {
@@ -159,21 +161,40 @@ export default function Home() {
           <nav className="flex items-center gap-4">
             {adminUser ? (
               <>
+                <Link href="/learning">
+                  <span className="text-sm font-bold text-zinc-300 hover:text-white transition-all flex items-center gap-2 cursor-pointer bg-zinc-900/50 hover:bg-zinc-800 glass px-4 py-2 rounded-xl border border-white/5">
+                    <BookOpen className="w-4 h-4 text-violet-400" /> Learning Hub
+                  </span>
+                </Link>
                 <Link href="/admin/dashboard">
                   <button className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 rounded-xl text-sm font-bold uppercase tracking-wider flex items-center gap-2 transition-all hover:scale-105 active:scale-95">
                     <Shield className="w-4 h-4" /> Admin Console
                   </button>
                 </Link>
-                <button onClick={handleLogout} className="p-2.5 bg-zinc-900 border border-white/10 hover:border-red-500/50 hover:text-red-400 hover:bg-zinc-800 rounded-xl text-zinc-400 transition-all hover:scale-105 active:scale-95">
+                <button onClick={handleLogout} className="p-2.5 bg-zinc-900 border border-white/10 hover:border-red-500/50 hover:text-red-400 hover:bg-zinc-800 rounded-xl text-zinc-400 transition-all hover:scale-105 active:scale-95 cursor-pointer">
                   <LogOut className="w-4 h-4" />
                 </button>
               </>
             ) : candidateUser ? (
               <div className="flex items-center gap-4">
-                <span className="text-sm font-bold text-zinc-300 flex items-center gap-2 bg-zinc-900/50 glass px-3 py-1.5 rounded-lg border border-white/5">
-                  <User className="w-4 h-4 text-primary-400" /> {candidateUser.username}
-                </span>
-                <button onClick={handleLogout} className="px-4 py-2 bg-zinc-900 border border-white/10 hover:border-red-500/50 hover:bg-zinc-800 rounded-xl text-sm font-bold uppercase tracking-wider text-zinc-400 hover:text-red-400 transition-all flex items-center gap-2 hover:scale-105 active:scale-95">
+                <Link href="/learning">
+                  <span className="text-sm font-bold text-zinc-300 hover:text-white transition-all flex items-center gap-2 cursor-pointer bg-zinc-900/50 hover:bg-zinc-800 glass px-4 py-2 rounded-xl border border-white/5">
+                    <BookOpen className="w-4 h-4 text-violet-400" /> Learning Hub
+                  </span>
+                </Link>
+                {candidateUser.role === "mentor" && (
+                  <Link href="/admin/dashboard">
+                    <button className="px-4 py-2 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-500/30 text-fuchsia-400 rounded-xl text-sm font-bold uppercase tracking-wider flex items-center gap-2 transition-all hover:scale-105 active:scale-95">
+                      <Shield className="w-4 h-4" /> Mentor Console
+                    </button>
+                  </Link>
+                )}
+                <Link href="/profile">
+                  <span className="text-sm font-bold text-zinc-300 hover:text-white transition-all flex items-center gap-2 cursor-pointer bg-zinc-900/50 hover:bg-zinc-800 glass px-4 py-2 rounded-xl border border-white/5">
+                    <User className="w-4 h-4 text-primary-400" /> {candidateUser.username}
+                  </span>
+                </Link>
+                <button onClick={handleLogout} className="px-4 py-2 bg-zinc-900 border border-white/10 hover:border-red-500/50 hover:bg-zinc-800 rounded-xl text-sm font-bold uppercase tracking-wider text-zinc-400 hover:text-red-400 transition-all flex items-center gap-2 hover:scale-105 active:scale-95 cursor-pointer">
                   <LogOut className="w-4 h-4" /> Logout
                 </button>
               </div>
@@ -440,7 +461,7 @@ export default function Home() {
           
           {/* Particles */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-             {[...Array(20)].map((_, i) => (
+             {mounted && [...Array(20)].map((_, i) => (
                 <motion.div
                   key={i}
                   animate={{
